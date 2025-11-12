@@ -1,0 +1,128 @@
+// Prisma schema for WorkZen HRMS
+// ---------------------------------------
+// Learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id            String   @id @default(uuid())
+  name          String
+  companyName   String
+  email         String   
+  phone         String
+  password      String
+  avatar        String?
+  createdBy     User?    @relation("CreatedCompanies", fields: [createdById], references: [id])
+  createdById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  users         User[]
+}
+
+
+model User {
+  id            String      @id @default(uuid())
+  name          String
+  email         String      @unique
+  password      String
+  role          Role
+  avatar        String?
+  joiningDate   DateTime?
+  refreshToken  String?
+
+  // Relations
+  company       Company?    @relation(fields: [companyId], references: [id])
+  companyId     String?
+
+  createdCompanies Company[] @relation("CreatedCompanies")
+
+
+
+  leaves        Leave[]
+  approvedLeaves Leave[]    @relation("ApprovedBy") // reverse relation
+  attendance    Attendance[]
+  payrolls      Payroll[]
+  generatedPayrolls Payroll[] @relation("GeneratedBy") // reverse relation
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Leave {
+  id           String       @id @default(uuid())
+  leaveType    String
+  reason       String?
+  status       LeaveStatus  @default(PENDING)
+  totalDays    Int
+  startedAt    DateTime
+  endedAt      DateTime
+
+  // Relations
+  user         User         @relation(fields: [userId], references: [id])
+  userId       String
+
+  approvedBy   User?        @relation("ApprovedBy", fields: [approvedById], references: [id])
+  approvedById String?
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Attendance {
+  id        String   @id @default(uuid())
+  date      DateTime
+  checkIn   DateTime?
+  checkOut  DateTime?
+  status    String
+
+  // Relations
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Payroll {
+  id             String   @id @default(uuid())
+  month          String
+  basicSalary    Float
+  deductions     Float
+  pfContribution Float
+  tax            Float
+  netPay         Float
+  status         String   @default("generated")
+
+  // Relations
+  user           User     @relation(fields: [userId], references: [id])
+  userId         String
+
+  generatedBy    User?    @relation("GeneratedBy", fields: [generatedById], references: [id])
+  generatedById  String?
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+
+enum Role {
+  ADMIN
+  HR
+  EMPLOYEE
+  PAYROLL
+}
+
+enum LeaveStatus {
+  APPROVED
+  REJECTED
+  PENDING
+}
